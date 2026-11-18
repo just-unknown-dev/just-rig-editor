@@ -1,0 +1,50 @@
+name: just_rig_editor
+description: "Rig Studio for just_game_engine: rigs and humanoid bone maps, retargeting clips between skeletons, bone masks, IK, spring bones, ragdolls, and 2-D skeletons with their clips — and the module that puts it in just_game_engine_editor."
+version: 0.1.0-beta.1
+homepage: https://engine.justunknown.com/
+repository: https://github.com/just-unknown-dev/just-rig-editor
+issue_tracker: https://github.com/just-unknown-dev/just-rig-editor/issues
+# A plugin: shared through the Asset Store from GitHub, never pub.dev.
+publish_to: none
+
+environment:
+  sdk: ^3.11.0
+  # just_game_engine (through just_box_2d and just_jolt) needs this.
+  flutter: ">=3.47.1"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # The runtime this edits: rigs, bone masks and clip references (from
+  # just_game_engine_formats, re-exported), retargeting, masks on a model's
+  # nodes, the 3-D player it previews with.
+  just_game_engine: ^2.1.0
+
+  # The 3-D preview's posed model (PosedModel), the model axes
+  # (gltfToEngine) and loading a model's data, which the engine's 3-D
+  # library does not all re-export.
+  just_graphics_engine: ^0.2.0
+
+  # The signals the sessions publish and the windows listen to.
+  just_signals: ^1.0.2
+
+  # The editor's module contract (lib/src/module/), and the kit Rig Studio
+  # draws with: the theme, the workspace header and keys, dialogs, fields,
+  # and the project's files.
+  #
+  # Design-time only: every library of this package is (just_store.json
+  # bans them all from a game's code), and the store adds the package to a
+  # game as a dev dependency, so none of it reaches a release build.
+  just_editor_core: ^0.2.0
+
+  # @internal, for what the library does not export.
+  meta: ^1.9.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true

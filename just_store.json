@@ -1,0 +1,51 @@
+{
+  "author": {
+    "name": "Just Unknown",
+    "url": "https://justunknown.com"
+  },
+  "category": "editors",
+  "description": "Rig Studio: set up a 3-D model's rig (its humanoid bones found for you), play any humanoid's clips on any other, paint bone masks for layers and actions, and set up IK, spring bones and ragdolls — plus 2-D skeletons, posed and keyed on their own clips.",
+  "editor": {
+    "editorOnlyLibraries": [
+      "*"
+    ],
+    "modules": [
+      {
+        "class": "RigEditorModule",
+        "library": "package:just_rig_editor/just_rig_editor.dart",
+        "order": 26
+      }
+    ]
+  },
+  "id": "just_rig_editor",
+  "kind": "editor-extension",
+  "license": {
+    "file": "LICENSE",
+    "spdx": "BSD-3-Clause"
+  },
+  "name": "Rig Studio",
+  "permissions": [
+    "files"
+  ],
+  "previews": [
+    "store/card.png"
+  ],
+  "requires": {
+    "flutter": ">=3.47.1",
+    "just_game_engine": "^2.1.0",
+    "just_game_engine_editor": "^0.2.0"
+  },
+  "schema": 1,
+  "stage": "beta",
+  "summary": "Rigs, retargeting, bone masks, IK and 2-D skeletons for your characters.",
+  "tags": [
+    "animation",
+    "rig",
+    "retarget",
+    "ik",
+    "skeleton",
+    "2d",
+    "3d"
+  ],
+  "version": "0.1.0-beta.1"
+}
