@@ -193,7 +193,9 @@ class BoneMaskEditorState extends State<BoneMaskEditor> {
     if (s == null) {
       return Material(
         color: EditorTheme.dialogBg,
-        child: Center(child: Text(_error ?? 'Opening…', style: rigHintStyle)),
+        child: _error == null
+            ? const PreviewLoader(label: 'Opening…')
+            : Center(child: Text(_error!, style: rigHintStyle)),
       );
     }
     return WorkspaceKeyScope(
@@ -322,7 +324,7 @@ class BoneMaskEditorState extends State<BoneMaskEditor> {
       const Divider(height: 12),
       Expanded(
         child: model == null
-            ? Center(child: Text('Reading the model…', style: rigHintStyle))
+            ? const PreviewLoader(label: 'Reading the model…')
             : BoneTree(
                 skeleton: model,
                 selected: s.selected.value,

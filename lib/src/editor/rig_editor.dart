@@ -166,7 +166,9 @@ class RigEditorState extends State<RigEditor> {
     if (s == null) {
       return Material(
         color: EditorTheme.dialogBg,
-        child: Center(child: Text(_error ?? 'Opening…', style: rigHintStyle)),
+        child: _error == null
+            ? const PreviewLoader(label: 'Opening…')
+            : Center(child: Text(_error!, style: rigHintStyle)),
       );
     }
     return WorkspaceKeyScope(
@@ -223,12 +225,7 @@ class RigEditorState extends State<RigEditor> {
                         id: 'rig.bones',
                         width: 250,
                         child: model == null
-                            ? Center(
-                                child: Text(
-                                  'Reading the model…',
-                                  style: rigHintStyle,
-                                ),
-                              )
+                            ? const PreviewLoader(label: 'Reading the model…')
                             : BoneTree(
                                 skeleton: model,
                                 // Followed by the rows themselves: a pick

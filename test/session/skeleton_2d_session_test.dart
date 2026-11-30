@@ -23,7 +23,7 @@ void main() {
       final s = await Skeleton2DSession.open(_path, root: project.root);
       addTearDown(s.dispose);
       expect(s.file.value.bones.single.name, 'root');
-      expect(s.isDirty, isTrue, reason: 'not saved yet');
+      expect(s.isDirty, isFalse, reason: 'a new one is its starting point');
       s.addBone('root');
       s.setBone('bone', s.file.value.boneNamed('bone')!.copyWith(length: 50));
       s.addBone('bone');
@@ -113,5 +113,17 @@ void main() {
     expect(again.file.value.bones, hasLength(2));
     expect(again.clip.value, 'clip');
     expect(again.file.value.validate(), isEmpty);
+
+    // A new copy the same as what was opened is no change: closing asks
+    // nothing. A real change is one, until it is put back.
+    final opened = again.file.value;
+    final root = opened.boneNamed('root')!;
+    again.setBone('root', root.copyWith(length: root.length));
+    expect(again.file.value, isNot(same(opened)), reason: 'another copy');
+    expect(again.isDirty, isFalse, reason: 'the same, in another copy');
+    again.setBone('root', root.copyWith(length: root.length + 10));
+    expect(again.isDirty, isTrue);
+    again.setBone('root', root.copyWith(length: root.length));
+    expect(again.isDirty, isFalse, reason: 'put back by hand');
   });
 }

@@ -38,6 +38,29 @@ class _Skeleton2DStageState extends State<Skeleton2DStage> {
   late final Skeleton2DRenderItem _item = Skeleton2DRenderItem(_component);
   double _zoom = 2;
   double? _dragAngle;
+
+  /// Where the skeleton stands (skeleton space, +Y down): the lowest point
+  /// of its bones in their setup pose, the root at least. Kept for the
+  /// file it was found in; a clip playing does not move it.
+  double _ground = 0;
+  Skeleton2DFile? _groundOf;
+
+  double _groundNow() {
+    final s = widget.session;
+    final file = s.file.value;
+    if (identical(file, _groundOf)) return _ground;
+    _groundOf = file;
+    final data = s.data;
+    final world = setupWorldOf2D(file);
+    var low = 0.0;
+    for (var b = 0; b < data.boneCount; b++) {
+      final y = world[b * 6 + 5];
+      final tip = y + world[b * 6 + 2] * data.file.bones[b].length;
+      low = math.max(low, math.max(y, tip));
+    }
+    return _ground = low;
+  }
+
   Offset? _hover;
   bool _stroking = false;
 
@@ -234,6 +257,7 @@ class _Skeleton2DStageState extends State<Skeleton2DStage> {
                   data: s.data,
                   selected: s.data.boneIndex(s.selected.value ?? ''),
                   zoom: _zoom,
+                  ground: _groundNow(),
                   mesh: paintSlot >= 0 ? _meshOf(paintSlot, world) : null,
                   boxes: _boxes(world),
                   brush: painting && _hover != null
@@ -272,6 +296,7 @@ class _StagePainter extends CustomPainter {
     required this.data,
     required this.selected,
     required this.zoom,
+    this.ground = 0,
     this.mesh,
     this.brush,
     this.boxes = const [],
@@ -284,6 +309,9 @@ class _StagePainter extends CustomPainter {
   final Skeleton2DData data;
   final int selected;
   final double zoom;
+
+  /// Where the skeleton stands, in its space: the ground line.
+  final double ground;
   final _MeshView? mesh;
   final (Offset, double)? brush;
   final List<List<Offset>> boxes;
@@ -332,17 +360,18 @@ class _StagePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.drawRect(
-      Offset.zero & size,
-      Paint()..color = EditorTheme.surfaceDarker,
-    );
+    canvas.drawRect(Offset.zero & size, Paint()..color = PreviewLook.backdrop);
     final centre = size.center(Offset.zero);
-    final axis = Paint()
-      ..color = EditorTheme.border
-      ..strokeWidth = 1;
+    // A cell every 16 of the skeleton's units, a bright line through its
+    // root, and the ground it stands on.
+    PreviewGrid2D.paint(
+      canvas,
+      Offset.zero & size,
+      origin: centre,
+      cell: 16 * zoom,
+      groundY: centre.dy + ground * zoom,
+    );
     canvas
-      ..drawLine(Offset(0, centre.dy), Offset(size.width, centre.dy), axis)
-      ..drawLine(Offset(centre.dx, 0), Offset(centre.dx, size.height), axis)
       ..save()
       ..translate(centre.dx, centre.dy)
       ..scale(zoom);

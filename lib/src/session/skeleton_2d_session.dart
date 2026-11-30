@@ -101,8 +101,24 @@ class Skeleton2DSession {
   Skeleton2DData? _data;
   Skeleton2DFile? _dataOf;
 
-  /// Whether there is work not saved.
-  bool get isDirty => !identical(_saved, file.value);
+  /// Whether there is work not saved: the skeleton differs from the one
+  /// saved (or opened), not just is another copy of it. A drag that ends
+  /// where it began, or a field set to what it held, makes a new copy the
+  /// same as before; closing then asks nothing.
+  bool get isDirty {
+    final now = file.value;
+    if (identical(_saved, now)) return false;
+    if (!identical(_checked, now)) {
+      _checked = now;
+      _checkedDirty = now.encode() != (_savedText ??= _saved.encode());
+    }
+    return _checkedDirty;
+  }
+
+  /// [_saved] as text, once asked for; [_checked] and whether it differed.
+  String? _savedText;
+  Skeleton2DFile? _checked;
+  bool _checkedDirty = false;
 
   /// Whether [undo] has something to undo.
   bool get canUndo => _undo.isNotEmpty;
@@ -993,13 +1009,16 @@ class Skeleton2DSession {
       '${current.encode()}\n',
     );
     _saved = current;
+    _savedText = null;
+    _checked = null;
     file.forceSet(current);
     say('Saved $fileName');
     return path;
   }
 
   /// Opens the skeleton at [path]; a path not there yet starts a new one —
-  /// a root bone and nothing else.
+  /// a root bone and nothing else, its starting point: closing it before
+  /// any change asks nothing, and writes no file.
   static Future<Skeleton2DSession> open(String path, {String? root}) async {
     final base = (root ?? Directory.current.path).replaceAll('\\', '/');
     final f = PackageAssetPaths.of(base).file(path);
@@ -1007,7 +1026,6 @@ class Skeleton2DSession {
         ? Skeleton2DFile.parse(await f.readAsString())
         : const Skeleton2DFile(bones: [Bone2D(name: 'root')]);
     final session = Skeleton2DSession(skeleton, path: path, root: base);
-    if (!await f.exists()) session._saved = const Skeleton2DFile();
     session.clip.value = skeleton.clips.keys.firstOrNull;
     await session.loadAtlas();
     return session;

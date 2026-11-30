@@ -2,14 +2,20 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
-import 'dart:ui' show PointMode;
 
 import 'package:flutter/foundation.dart' show ValueListenable, mapEquals;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart' show Ticker;
 import 'package:just_editor_core/just_editor_core.dart'
-    show EditorIconButton, EditorTheme, OrbitFlyEditorView, PackageAssetPaths;
+    show
+        EditorIconButton,
+        EditorTheme,
+        OrbitFlyEditorView,
+        PackageAssetPaths,
+        PreviewGrid3D,
+        PreviewLoader,
+        PreviewLook;
 import 'package:just_game_engine/just_game_engine.dart';
 import 'package:just_game_engine/just_game_engine_3d.dart';
 import 'package:just_graphics_engine/just_graphics_engine.dart'
@@ -41,8 +47,9 @@ class RigModelStage extends StatefulWidget {
     this.showGrid = true,
   });
 
-  /// [background] unless told otherwise: a dark grey.
-  static const Color defaultBackground = Color(0xFF23272E);
+  /// [background] unless told otherwise: the backdrop every preview window
+  /// has ([PreviewLook.backdrop]).
+  static const Color defaultBackground = PreviewLook.backdrop;
 
   /// The project root.
   final String root;
@@ -97,6 +104,10 @@ class _RigModelStageState extends State<RigModelStage>
   Renderer3D? _gpu;
   String? _loaded;
   String? _problem;
+
+  /// Whether the model [_loaded] names is still being read: a loader
+  /// covers the view meanwhile.
+  bool _loading = false;
   PosedModel? _posed;
   late Render3DScene _scene = _backed(Render3DScene());
 
@@ -174,15 +185,16 @@ class _RigModelStageState extends State<RigModelStage>
     if (old.showGrid != widget.showGrid) _drawn.value++;
   }
 
-  /// [scene] over [RigModelStage.background], with no sky.
+  /// [scene] over [RigModelStage.background] as it shows on screen, with
+  /// no sky.
   Render3DScene _backed(Render3DScene scene) {
-    double linear(double c) => c <= 0.04045
-        ? c / 12.92
-        : math.pow((c + 0.055) / 1.055, 2.4).toDouble();
-    final b = widget.background;
-    scene.environment
+    final env = scene.environment;
+    env
       ..sky = false
-      ..clearColor = (linear(b.r), linear(b.g), linear(b.b));
+      ..clearColor = PreviewLook.clearLinear(
+        widget.background,
+        exposure: env.exposure,
+      );
     return scene;
   }
 
@@ -192,17 +204,6 @@ class _RigModelStageState extends State<RigModelStage>
     if (home == null) return;
     _orbit.focusOn(home);
     _wake();
-  }
-
-  /// A round grid spacing for a model [size] metres across: a sixth of it,
-  /// rounded up to 1, 2.5 or 5 of a power of ten.
-  static double _stepFor(double size) {
-    final want = math.max(size / 6, 1e-3);
-    final unit = math.pow(10, (math.log(want) / math.ln10).floor()).toDouble();
-    for (final f in const [1.0, 2.5, 5.0]) {
-      if (unit * f >= want) return unit * f;
-    }
-    return unit * 10;
   }
 
   @override
@@ -233,6 +234,7 @@ class _RigModelStageState extends State<RigModelStage>
     _loaded = path;
     _problem = null;
     final gpu = _gpu;
+    _loading = gpu != null && path.isNotEmpty;
     if (gpu == null || path.isEmpty) return;
     try {
       final file = PackageAssetPaths.of(widget.root).absolute(path);
@@ -263,7 +265,7 @@ class _RigModelStageState extends State<RigModelStage>
           box.max.y - box.min.y,
           math.max(box.max.x - box.min.x, box.max.z - box.min.z),
         );
-        _gridStep = _stepFor(across);
+        _gridStep = PreviewGrid3D.stepFor(across);
         _orbit.focusOn(box);
       }
       final topology = SkeletonTopology.of(data);
@@ -272,6 +274,7 @@ class _RigModelStageState extends State<RigModelStage>
           for (final j in s.joints) j,
       };
       setState(() {
+        _loading = false;
         _posed = posed;
         _parents = topology.parents;
         _names = [
@@ -288,7 +291,10 @@ class _RigModelStageState extends State<RigModelStage>
       _wake();
     } catch (e) {
       if (mounted && _loaded == path) {
-        setState(() => _problem = 'Could not load $path: $e');
+        setState(() {
+          _loading = false;
+          _problem = 'Could not load $path: $e';
+        });
       }
     }
   }
@@ -350,7 +356,7 @@ class _RigModelStageState extends State<RigModelStage>
     var best = -1;
     var bestDistance = 14.0;
     for (final n in _bones) {
-      final p = projectPoint(
+      final p = PreviewGrid3D.project(
         m,
         size,
         _points[n * 3],
@@ -373,11 +379,9 @@ class _RigModelStageState extends State<RigModelStage>
     final path = widget.modelPath;
     final gpu = _gpu;
     if (gpu == null) {
-      return _note(
-        _unsupported == null
-            ? 'Starting the 3-D view…'
-            : 'The 3-D view needs Flutter GPU: $_unsupported',
-      );
+      return _unsupported == null
+          ? const PreviewLoader(label: 'Starting the 3-D view…')
+          : _note('The 3-D view needs Flutter GPU: $_unsupported');
     }
     if (path != _loaded) _load(path);
     if (path.isEmpty) return _note('No model to show.');
@@ -432,7 +436,14 @@ class _RigModelStageState extends State<RigModelStage>
                   ),
                 ),
               ),
-              if (_home != null)
+              if (_loading)
+                Positioned.fill(
+                  child: ColoredBox(
+                    color: widget.background,
+                    child: const PreviewLoader(label: 'Loading the model…'),
+                  ),
+                ),
+              if (_home != null && !_loading)
                 Positioned(
                   top: 6,
                   right: 6,
@@ -484,17 +495,6 @@ class _RigModelStageState extends State<RigModelStage>
   );
 }
 
-/// [x], [y], [z] (engine axes) on a view of [size] through [m] (projection
-/// · view; clip y points down); null behind the eye.
-Offset? projectPoint(Matrix4 m, Size size, double x, double y, double z) {
-  final s = m.storage;
-  final cx = s[0] * x + s[4] * y + s[8] * z + s[12];
-  final cy = s[1] * x + s[5] * y + s[9] * z + s[13];
-  final w = s[3] * x + s[7] * y + s[11] * z + s[15];
-  if (w <= 1e-6) return null;
-  return Offset((cx / w + 1) / 2 * size.width, (cy / w + 1) / 2 * size.height);
-}
-
 /// The bones over the model: a line from each to its parent bone, a dot at
 /// each, the selected one ringed.
 final class _BonesPainter extends CustomPainter {
@@ -503,91 +503,22 @@ final class _BonesPainter extends CustomPainter {
 
   final _RigModelStageState stage;
 
-  /// Cells each way from the grid's middle, and every how many a line is
-  /// brighter.
-  static const int _cells = 16, _majorEvery = 4;
-
-  /// The ground under the model as a grid: a line every grid step, every
-  /// fourth brighter, the X axis red and the Z axis blue where they cross
-  /// it. Dark lines over a light background, light ones over a dark.
-  void _paintGrid(Canvas canvas, Size size, Matrix4 m) {
-    final step = stage._gridStep;
-    final y = stage._ground;
-    final home = stage._home!;
-    final block = step * _majorEvery;
-    // Centred under the model, on a bright line, so the lines stay put.
-    final cx = ((home.min.x + home.max.x) / 2 / block).roundToDouble() * block;
-    final cz = ((home.min.z + home.max.z) / 2 / block).roundToDouble() * block;
-    final half = _cells * step;
-    final light = stage.widget.background.computeLuminance() > 0.45;
-    final ink = light ? const Color(0xFF000000) : const Color(0xFFFFFFFF);
-    final minor = <double>[], major = <double>[];
-    final xAxis = <double>[], zAxis = <double>[];
-    void line(double x0, double z0, double x1, double z1, List<double> into) {
-      // In pieces, so a line reaching behind the viewer keeps its front.
-      const pieces = 8;
-      Offset? last;
-      for (var k = 0; k <= pieces; k++) {
-        final t = k / pieces;
-        final p = projectPoint(
-          m,
-          size,
-          x0 + (x1 - x0) * t,
-          y,
-          z0 + (z1 - z0) * t,
-        );
-        if (p != null && last != null) {
-          into.addAll([last.dx, last.dy, p.dx, p.dy]);
-        }
-        last = p;
-      }
-    }
-
-    final firstX = (cx / step).round(), firstZ = (cz / step).round();
-    for (var i = -_cells; i <= _cells; i++) {
-      final x = cx + i * step, z = cz + i * step;
-      line(
-        x,
-        cz - half,
-        x,
-        cz + half,
-        x.abs() < step / 100
-            ? zAxis
-            : ((firstX + i) % _majorEvery == 0 ? major : minor),
-      );
-      line(
-        cx - half,
-        z,
-        cx + half,
-        z,
-        z.abs() < step / 100
-            ? xAxis
-            : ((firstZ + i) % _majorEvery == 0 ? major : minor),
-      );
-    }
-    void draw(List<double> points, Color color, double width) {
-      if (points.isEmpty) return;
-      canvas.drawRawPoints(
-        PointMode.lines,
-        Float32List.fromList(points),
-        Paint()
-          ..color = color
-          ..strokeWidth = width,
-      );
-    }
-
-    draw(minor, ink.withValues(alpha: 0.07), 1);
-    draw(major, ink.withValues(alpha: 0.16), 1);
-    draw(xAxis, const Color(0xFFE06A60).withValues(alpha: 0.75), 1.5);
-    draw(zAxis, const Color(0xFF5B8FE0).withValues(alpha: 0.75), 1.5);
-  }
-
   @override
   void paint(Canvas canvas, Size size) {
     final camera = stage._camera;
     final m = camera.projection.multiplied(camera.view);
-    if (stage.widget.showGrid && stage._home != null) {
-      _paintGrid(canvas, size, m);
+    final home = stage._home;
+    if (stage.widget.showGrid && home != null) {
+      PreviewGrid3D.paint(
+        canvas,
+        size,
+        m,
+        groundY: stage._ground,
+        step: stage._gridStep,
+        centreX: (home.min.x + home.max.x) / 2,
+        centreZ: (home.min.z + home.max.z) / 2,
+        background: stage.widget.background,
+      );
     }
     final points = stage._points;
     if (points.isEmpty) return;
@@ -597,7 +528,7 @@ final class _BonesPainter extends CustomPainter {
     final isBone = <int>{...bones};
     final at = <int, Offset>{};
     for (final n in bones) {
-      final p = projectPoint(
+      final p = PreviewGrid3D.project(
         m,
         size,
         points[n * 3],

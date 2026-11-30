@@ -188,7 +188,9 @@ class Skeleton2DEditorState extends State<Skeleton2DEditor>
     if (s == null) {
       return Material(
         color: EditorTheme.dialogBg,
-        child: Center(child: Text(_error ?? 'Opening…', style: rigHintStyle)),
+        child: _error == null
+            ? const PreviewLoader(label: 'Opening…')
+            : Center(child: Text(_error!, style: rigHintStyle)),
       );
     }
     return WorkspaceKeyScope(

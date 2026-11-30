@@ -65,8 +65,9 @@ class BoneMaskSession {
   bool _disposed = false;
   int _reads = 0;
 
-  /// Whether there is work not saved.
-  bool get isDirty => path == null || _saved != mask.value;
+  /// Whether there is work not saved. A new mask left as it started is
+  /// not: closing it asks nothing.
+  bool get isDirty => _saved != mask.value;
 
   /// Whether [undo] has something to undo.
   bool get canUndo => _undo.isNotEmpty;

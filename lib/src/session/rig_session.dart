@@ -467,9 +467,13 @@ class RigSession {
       if (_disposed) return;
       skeleton.value = model;
       if (findBones && !rig.value.isHumanoid) {
+        final untouched = identical(_saved, rig.value);
         autoMap();
-        // A rig found on opening is the starting point, not an edit.
+        // A rig found on opening is the starting point, not an edit: none
+        // to undo, and nothing to save on closing (the game finds the same
+        // bones by name when there is no rig file).
         _undo.clear();
+        if (untouched) _saved = rig.value;
       }
     } catch (e) {
       if (!_disposed) say('Could not read $modelPath: $e');

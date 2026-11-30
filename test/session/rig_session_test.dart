@@ -26,8 +26,16 @@ void main() {
     expect(s.skeleton.value!.boneNames, contains('upper_arm.L'));
     expect(s.rig.value.boneOf(HumanoidBone.leftLowerArm), 'forearm.L');
     expect(s.rig.value.missingRequired, isEmpty);
-    expect(s.isDirty, isTrue, reason: 'found, not saved yet');
+    expect(
+      s.isDirty,
+      isFalse,
+      reason: 'what opening found is the starting point: closing asks nothing',
+    );
     expect(s.canUndo, isFalse, reason: 'what opening found is no edit');
+    s.setRoot('spine');
+    expect(s.isDirty, isTrue, reason: 'an edit is');
+    s.undo();
+    expect(s.isDirty, isFalse, reason: 'and undone, is not');
     expect(s.problems(), isEmpty);
   });
 

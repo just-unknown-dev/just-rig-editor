@@ -27,7 +27,7 @@ dependencies:
   just_graphics_engine: ^0.2.0
 
   # The signals the sessions publish and the windows listen to.
-  just_signals: ^1.0.2
+  just_signals: ^2.0.0
 
   # The editor's module contract (lib/src/module/), and the kit Rig Studio
   # draws with: the theme, the workspace header and keys, dialogs, fields,

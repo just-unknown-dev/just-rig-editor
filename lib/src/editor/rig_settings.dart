@@ -7,9 +7,9 @@ import 'rig_look.dart';
 /// 3-D views' background and ground grid, and how wide each window's side
 /// panels were dragged.
 abstract final class RigStudioPrefs {
-  /// The 3-D views' background when nothing has been chosen: a dark grey,
-  /// the editor's own panels a shade darker.
-  static const Color defaultBackground = Color(0xFF23272E);
+  /// The 3-D views' background when nothing has been chosen: the backdrop
+  /// every preview window has ([PreviewLook.backdrop]), a light black.
+  static const Color defaultBackground = PreviewLook.backdrop;
 
   /// The 3-D views' background colour.
   static final SettingPref<int> background = SettingPref.integer(
@@ -116,7 +116,7 @@ class RigSettingsPage extends StatelessWidget {
               const SizedBox(width: 8),
               EditorIconButton(
                 icon: Icons.restart_alt_rounded,
-                tooltip: 'Back to the dark grey',
+                tooltip: 'Back to the preview backdrop',
                 onTap: background == RigStudioPrefs.defaultBackground
                     ? null
                     : () => prefs.set(

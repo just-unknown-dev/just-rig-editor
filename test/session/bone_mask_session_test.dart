@@ -34,7 +34,7 @@ void main() {
       expect(s.weightOf('hips'), 0, reason: 'the hips stay the base');
       expect(s.weightOf('thigh.L'), 0);
       expect(s.weightOf('hand.R'), 1);
-      expect(s.isDirty, isTrue);
+      expect(s.isDirty, isFalse, reason: 'a new mask as it started');
       expect(s.mask.value.rig, '${TempProject.mannequinPath}.rig.json');
       expect(s.canUndo, isFalse, reason: 'the rig hint is no edit');
     },
