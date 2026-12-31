@@ -1,3 +1,9 @@
+## 0.1.1-beta.1
+
+For just_game_engine 2.3: it installs beside just_game_engine_editor 0.2.2, which needs just_graphics_engine 0.3. The editor itself has not changed.
+
+Requires just_game_engine ^2.3.0, just_graphics_engine ^0.3.0 and just_editor_core ^0.2.1. A game on engine 2.1 or 2.2 keeps 0.1.0-beta.1.
+
 ## 0.1.0-beta.1
 
 The first release: Rig Studio, for just_game_engine 2.1.
